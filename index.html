@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
   <meta name="apple-mobile-web-app-title" content="DripIQ"/>
-  <title>DripIQ v3 — ICU Infusion Calculator</title>
+  <title>DripIQ v4 — ICU Infusion Calculator</title>
   <link rel="manifest" href="manifest.json"/>
   <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
   <style>
@@ -174,7 +174,7 @@
 <header class="header">
   <div class="header-icon">💉</div>
   <div class="header-text">
-    <h1>DripIQ <span class="version-tag">v3.0</span></h1>
+    <h1>DripIQ <span class="version-tag">v4.0</span></h1>
     <p>ICU Infusion Rate Calculator</p>
   </div>
   <div class="header-badge">ICU Edition</div>
@@ -192,7 +192,7 @@
     <div class="card-title">Patient &amp; Drug</div>
     <div class="field">
       <label>Weight (kg)</label>
-      <input type="number" id="weight" value="70" min="1" max="300" step="0.5" oninput="calculate()"/>
+      <input type="number" id="weight" value="70" min="1" max="300" step="0.5" oninput="calculate();calcLoading()"/>
     </div>
     <div class="field">
       <label>Category</label>
@@ -205,6 +205,23 @@
     <div class="field">
       <label>Preparation</label>
       <select id="prepSel" onchange="onPrepChange()"></select>
+    </div>
+    <div class="field" id="modeField" style="display:none;">
+      <label>Infusion Type</label>
+      <select id="modeSel" onchange="onPrepChange()">
+        <option value="maint">Maintenance Infusion</option>
+        <option value="load">Loading Dose</option>
+      </select>
+    </div>
+    <div id="loadDoseRow" class="row-2" style="display:none;">
+      <div class="field">
+        <label id="loadDoseLabel">Loading dose</label>
+        <input type="number" id="loadDose" step="any" oninput="calcLoading()"/>
+      </div>
+      <div class="field">
+        <label>Duration (min)</label>
+        <input type="number" id="loadDur" step="any" oninput="calcLoading()"/>
+      </div>
     </div>
     <!-- Normal dose input (hidden for amiodarone) -->
     <div id="normalDoseRow" class="row-2">
@@ -239,6 +256,24 @@
     </div>
     <div class="alert ok" id="doseAlert">
       <div class="alert-icon">✅</div><div id="alertText">Enter a dose to begin</div>
+    </div>
+  </div>
+
+  <!-- Loading dose result -->
+  <div id="loadResult" style="display:none;">
+    <div class="result-box">
+      <div class="result-label">Loading Infusion Rate</div>
+      <div class="result-rate" id="loadRate">—</div>
+      <div class="result-unit">ml / hr</div>
+    </div>
+    <div class="info-grid">
+      <div class="info-chip"><div class="key">TOTAL LOADING DOSE</div><div class="val" id="loadTotal">—</div></div>
+      <div class="info-chip"><div class="key">VOLUME TO INFUSE</div><div class="val" id="loadVol">—</div></div>
+      <div class="info-chip"><div class="key">OVER</div><div class="val" id="loadOver">—</div></div>
+      <div class="info-chip"><div class="key">CONCENTRATION</div><div class="val" id="loadConc">—</div></div>
+    </div>
+    <div class="alert ok" id="loadAlert">
+      <div class="alert-icon">✅</div><div id="loadAlertText">—</div>
     </div>
   </div>
 
@@ -286,33 +321,50 @@
   <div class="about-hero">
     <div class="big-icon">💉</div>
     <h2>DripIQ</h2>
-    <p>ICU Infusion Rate Calculator · v3.0</p>
+    <p>ICU Infusion Rate Calculator · v4.0</p>
   </div>
 
   <div class="card">
-    <div class="card-title">What's New in v3.0</div>
+    <div class="card-title">What's New in v4.0 🆕</div>
     <div style="font-size:13px;color:var(--muted);line-height:2;">
-      🆕 <b style="color:var(--text);">20 new drugs added</b> across 6 categories<br/>
-      🆕 <b style="color:var(--text);">Amiodarone</b> — special 24hr phased protocol<br/>
-      🆕 <b style="color:var(--text);">Category filter</b> in Calculator &amp; Reference tabs<br/>
-      🆕 <b style="color:var(--text);">Multi-unit support</b> — mg/kg/hr, mcg/kg/hr, mg/min, mg/hr, units/kg/hr<br/>
-      🆕 <b style="color:var(--text);">Vasopressin</b> — added 40 U / 40 ml dilution (1 U/ml)<br/>
-      ✅ All v2.0 drugs kept unchanged
+      🆕 <b style="color:var(--text);">Loading dose calculator</b> — weight-based loading dose with rate (ml/hr), total dose and volume for Dexmedetomidine, Levosimendan, Esmolol, Milrinone and Aminophylline<br/>
+      🆕 <b style="color:var(--text);">Infusion Type dropdown</b> — choose Maintenance Infusion or Loading Dose for these drugs<br/>
+      🆕 <b style="color:var(--text);">Loading dose reference tables</b> for 50–100 kg in the Reference tab<br/>
+      🆕 <b style="color:var(--text);">Volume safety alert</b> — warns when the loading volume exceeds the prepared bag<br/>
+      🆕 <b style="color:var(--text);">Vasopressin</b> — added 40 units in 40 ml dilution (1 U/ml), 0.01–0.04 units/min
     </div>
   </div>
 
   <div class="card">
-    <div class="card-title">Existing Drugs (v1/v2)</div>
+    <div class="card-title">Version History</div>
+    <div style="font-size:13px;color:var(--muted);line-height:1.9;">
+      <b style="color:var(--green);">v3.0</b><br/>
+      • 23 new drugs from the ICU Standard Infusion Dilution Chart across 7 categories (vasopressors, vasodilators, sedatives, analgesics, neuromuscular blockers, antiarrhythmics, others)<br/>
+      • Amiodarone 24-hr phased protocol (900 mg in 500 ml D5W: 1 mg/min × 6 hr, then 0.5 mg/min × 18 hr)<br/>
+      • Category filter in Calculator and Reference tabs<br/>
+      • Multi-unit support (mg/kg/hr, mcg/kg/hr, mg/min, mg/hr, units/kg/hr)<br/>
+      • Dose ranges for noradrenaline, adrenaline, dopamine and phenylephrine aligned to the chart<br/><br/>
+      <b style="color:var(--accent);">v2.0</b><br/>
+      • Nitroglycerin: added 50 mg in 50 ml D5W dilution (1000 mcg/ml)<br/><br/>
+      <b style="color:var(--accent);">v1.0</b><br/>
+      • Weight-based ml/hr calculator with dose range bar and safety alerts<br/>
+      • Reference tables for 50–100 kg<br/>
+      • Noradrenaline (standard and high concentration), adrenaline, dobutamine, dopamine, phenylephrine, vasopressin (20 U/50 ml), milrinone (standard and alternative), nitroglycerin (25 mg/50 ml)
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Drugs from v1.0 / v2.0</div>
     <div>
       <span class="drug-pill">Noradrenaline ×2</span><span class="drug-pill">Adrenaline</span>
       <span class="drug-pill">Dobutamine</span><span class="drug-pill">Dopamine</span>
-      <span class="drug-pill">Phenylephrine</span><span class="drug-pill">Vasopressin</span>
+      <span class="drug-pill">Phenylephrine</span><span class="drug-pill">Vasopressin ×2</span>
       <span class="drug-pill">Milrinone ×2</span><span class="drug-pill">NTG ×2</span>
     </div>
   </div>
 
   <div class="card">
-    <div class="card-title">New in v3.0 🆕</div>
+    <div class="card-title">Drugs added in v3.0</div>
     <div>
       <span class="drug-pill new">Levosimendan</span><span class="drug-pill new">Terlipressin</span>
       <span class="drug-pill new">Nitroprusside</span><span class="drug-pill new">Nicardipine</span>
@@ -357,12 +409,12 @@
     institution's protocols, local pharmacy policies, and clinical guidelines.
     Not a substitute for clinical judgment.
   </div>
-  <div class="footer">Built with ❤️ for ICU clinicians · DripIQ v3.0</div>
+  <div class="footer">Built with ❤️ for ICU clinicians · DripIQ v4.0</div>
 </div>
 
 <script>
 // ══════════════════════════════════════════════════════
-//  DRUG DATABASE v3.0
+//  DRUG DATABASE v4.0
 //  conc unit must match dose unit for correct formula
 // ══════════════════════════════════════════════════════
 const CATEGORIES = [
@@ -558,6 +610,26 @@ function currentDrug() {
   return DRUGS.filter(d => d.cat === cat)[idx];
 }
 
+// ══════════════════════════════════════════
+//  LOADING DOSE CONFIG  (weight-based bolus over a set time)
+//  unit mass matches the preparation concentration unit
+// ══════════════════════════════════════════
+const LOADING = {
+  Dexmedetomidine: { unit:'mcg/kg', min:1,   max:1,   def:1,   dur:10, bag:50,  ref:[1],
+    note:'Standard load: 1 mcg/kg over 10 min, then start maintenance. May cause bradycardia and hypotension — consider omitting load in unstable patients.' },
+  Levosimendan:    { unit:'mcg/kg', min:6,   max:12,  def:6,   dur:10, bag:250, ref:[6,12],
+    note:'Optional load: 6–12 mcg/kg over 10 min, then 0.05–0.2 mcg/kg/min. Loading increases risk of hypotension — omit if SBP is low.' },
+  Esmolol:         { unit:'mcg/kg', min:500, max:500, def:500, dur:1,  bag:250, ref:[500],
+    note:'Standard load: 500 mcg/kg over 1 min, then maintenance 50–300 mcg/kg/min. Monitor HR and BP continuously.' },
+  Milrinone:       { unit:'mcg/kg', min:50,  max:50,  def:50,  dur:10, bag:50,  ref:[50],
+    note:'Optional load: 50 mcg/kg over 10 min, then maintenance 0.25–0.75 mcg/kg/min. Watch for hypotension and arrhythmias. Reduce in renal impairment.' },
+  Aminophylline:   { unit:'mg/kg',  min:5,   max:5,   def:5,   dur:30, bag:500, ref:[5],
+    note:'Load: 5 mg/kg over 30 min — only if not already on theophylline. Check serum levels (target 10–20 mg/L). Reduce in elderly, hepatic failure and heart failure.' },
+};
+
+function loadingCfg(drug) { return LOADING[drug.name.split(' ')[0]] || null; }
+function fmtNum(v) { return Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/\.?0+$/, ''); }
+
 function onDrugChange() {
   const drug = currentDrug();
   if (!drug) return;
@@ -567,6 +639,10 @@ function onDrugChange() {
     o.value = i; o.textContent = p.label;
     prepSel.appendChild(o);
   });
+  // Show Maintenance / Loading dropdown only for drugs with a loading dose
+  const hasLoad = !!loadingCfg(drug);
+  document.getElementById('modeSel').value = 'maint';
+  document.getElementById('modeField').style.display = hasLoad ? 'block' : 'none';
   onPrepChange();
 }
 
@@ -574,19 +650,77 @@ function onPrepChange() {
   const drug = currentDrug();
   if (!drug) return;
   const prep = drug.preparations[prepSel.value];
-
-  // Toggle amiodarone special vs normal view
+  const cfg  = loadingCfg(drug);
+  const loadMode = !!cfg && document.getElementById('modeSel').value === 'load';
   const isAmio = !!drug.isAmiodarone;
-  document.getElementById('normalDoseRow').style.display  = isAmio ? 'none' : 'grid';
-  document.getElementById('normalResult').style.display   = isAmio ? 'none' : 'block';
-  document.getElementById('amioResult').style.display     = isAmio ? 'block' : 'none';
+  const show = (id, v) => document.getElementById(id).style.display = v;
 
+  show('normalDoseRow', (!isAmio && !loadMode) ? 'grid'  : 'none');
+  show('normalResult',  (!isAmio && !loadMode) ? 'block' : 'none');
+  show('amioResult',    isAmio ? 'block' : 'none');
+  show('loadDoseRow',   loadMode ? 'grid'  : 'none');
+  show('loadResult',    loadMode ? 'block' : 'none');
+
+  if (loadMode) {
+    document.getElementById('loadDose').value = cfg.def;
+    document.getElementById('loadDur').value  = cfg.dur;
+    document.getElementById('loadDoseLabel').textContent = 'Loading dose (' + cfg.unit + ')';
+    calcLoading();
+    document.getElementById('drugNotes').textContent = 'ℹ  ' + cfg.note;
+    return;
+  }
   if (!isAmio) {
     document.getElementById('dose').value     = prep.defaultDose;
     document.getElementById('doseUnit').value = prep.unit;
     calculate();
   }
   document.getElementById('drugNotes').textContent = 'ℹ  ' + prep.notes;
+}
+
+function calcLoading() {
+  const drug = currentDrug();
+  if (!drug) return;
+  const cfg = loadingCfg(drug);
+  if (!cfg || document.getElementById('modeSel').value !== 'load') return;
+  const prep = drug.preparations[prepSel.value];
+  const w = parseFloat(document.getElementById('weight').value);
+  const d = parseFloat(document.getElementById('loadDose').value);
+  const t = parseFloat(document.getElementById('loadDur').value);
+  const rateEl = document.getElementById('loadRate');
+
+  if (isNaN(w) || isNaN(d) || isNaN(t) || w <= 0 || d <= 0 || t <= 0) {
+    rateEl.textContent = '—'; rateEl.className = 'result-rate';
+    ['loadTotal','loadVol','loadOver','loadConc'].forEach(id => document.getElementById(id).textContent = '—');
+    return;
+  }
+
+  const massUnit = cfg.unit.split('/')[0];          // mcg or mg
+  const total = d * w;                              // mcg or mg
+  const vol   = total / prep.conc;                  // ml
+  const rate  = vol * 60 / t;                       // ml/hr
+
+  rateEl.textContent = rate.toFixed(2);
+  document.getElementById('loadTotal').textContent = fmtNum(total) + ' ' + massUnit;
+  document.getElementById('loadVol').textContent   = vol.toFixed(2) + ' ml';
+  document.getElementById('loadOver').textContent  = fmtNum(t) + ' min';
+  document.getElementById('loadConc').textContent  = concLabel(prep);
+
+  const alertEl = document.getElementById('loadAlert');
+  const icon = alertEl.querySelector('.alert-icon');
+  const txt  = document.getElementById('loadAlertText');
+  if (vol > cfg.bag) {
+    rateEl.className = 'result-rate danger';
+    alertEl.className = 'alert danger'; icon.textContent = '🚨';
+    txt.textContent = `Load volume (${vol.toFixed(0)} ml) exceeds the ${cfg.bag} ml preparation — give the load from a separate, smaller dilution per protocol.`;
+  } else if (d < cfg.min || d > cfg.max) {
+    rateEl.className = 'result-rate warn';
+    alertEl.className = 'alert warn'; icon.textContent = '⚠️';
+    txt.textContent = `Outside standard loading dose (${cfg.min === cfg.max ? cfg.min : cfg.min + '–' + cfg.max} ${cfg.unit} over ${cfg.dur} min).`;
+  } else {
+    rateEl.className = 'result-rate';
+    alertEl.className = 'alert ok'; icon.textContent = '✅';
+    txt.textContent = `Standard load: ${cfg.min === cfg.max ? cfg.min : cfg.min + '–' + cfg.max} ${cfg.unit} over ${cfg.dur} min.`;
+  }
 }
 
 // ══════════════════════════════════════════
@@ -771,8 +905,41 @@ function renderRefTables() {
       tw.appendChild(tbl);
       wrap.appendChild(tw);
       container.appendChild(wrap);
+      appendLoadingRef(container, drug, prep);
     });
   });
+}
+
+function appendLoadingRef(container, drug, prep) {
+  const cfg = loadingCfg(drug);
+  if (!cfg) return;
+  const massUnit = cfg.unit.split('/')[0];
+  const wrap = document.createElement('div');
+  wrap.style.marginBottom = '14px';
+  wrap.innerHTML = `<div class="ref-drug-header" style="background:linear-gradient(135deg,#3a2a6e,var(--surface));">
+      <h3>${drug.name} — Loading Dose</h3>
+      <p>${prep.label} · ${concLabel(prep)} · over ${cfg.dur} min</p></div>`;
+  const tw = document.createElement('div');
+  tw.className = 'ref-table-wrap';
+  let html = '<table><thead><tr><th>Dose</th><th></th>';
+  WEIGHTS.forEach(w => html += `<th>${w}kg</th>`);
+  html += '</tr></thead><tbody>';
+  cfg.ref.forEach(d => {
+    const rows = [
+      ['Total (' + massUnit + ')', w => fmtNum(d * w)],
+      ['Volume (ml)',              w => (d * w / prep.conc).toFixed(2)],
+      ['Rate (ml/hr)',             w => (d * w / prep.conc * 60 / cfg.dur).toFixed(2)],
+    ];
+    rows.forEach((r, i) => {
+      html += `<tr><td>${i === 0 ? d + ' ' + cfg.unit : ''}</td><td style="color:var(--muted);text-align:left;">${r[0]}</td>`;
+      WEIGHTS.forEach(w => html += `<td${i === 2 ? ' style="font-weight:700;color:var(--green);"' : ''}>${r[1](w)}</td>`);
+      html += '</tr>';
+    });
+  });
+  html += '</tbody></table>';
+  tw.innerHTML = html;
+  wrap.appendChild(tw);
+  container.appendChild(wrap);
 }
 
 // ══════════════════════════════════════════
